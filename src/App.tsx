@@ -7,7 +7,7 @@ import {
   useContext,
 } from 'react';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { PageLayout, PageHeader, Box, IconButton, Button } from '@primer/react';
+import { PageLayout, PageHeader, Box, IconButton, Button, UnderlineNav } from '@primer/react';
 import { GearIcon } from '@primer/octicons-react';
 
 import { useGitHubFormState } from './hooks/useGitHubFormState';
@@ -20,6 +20,7 @@ import SearchForm from './components/SearchForm';
 import IssuesAndPRsList from './views/IssuesAndPRsList';
 import EventView from './views/EventView';
 import SummaryView from './views/Summary';
+import Projects from './views/Projects';
 import SettingsDialog from './components/SettingsDialog';
 import HeaderSearch from './components/HeaderSearch';
 
@@ -85,6 +86,7 @@ function App() {
   const [isManuallySpinning, setIsManuallySpinning] = useState(false);
   const [isDataLoadingComplete, setIsDataLoadingComplete] = useState(false);
   const [searchText, setSearchText] = useLocalStorage('header-search-text', '');
+  const [currentPage, setCurrentPage] = useLocalStorage('current-page', 'dashboard');
 
   const handleUrlParamsProcessed = useCallback(() => {
     setInitialLoadingCount(1);
@@ -355,6 +357,24 @@ function App() {
             </Box>
           </PageHeader.Actions>
         </PageHeader>
+        
+        {/* Navigation */}
+        <Box sx={{ borderBottom: '1px solid', borderColor: 'border.default' }}>
+          <UnderlineNav aria-label="Main navigation">
+            <UnderlineNav.Item
+              aria-current={currentPage === 'dashboard' ? 'page' : undefined}
+              onSelect={() => setCurrentPage('dashboard')}
+            >
+              Dashboard
+            </UnderlineNav.Item>
+            <UnderlineNav.Item
+              aria-current={currentPage === 'projects' ? 'page' : undefined}
+              onSelect={() => setCurrentPage('projects')}
+            >
+              Projects
+            </UnderlineNav.Item>
+          </UnderlineNav>
+        </Box>
       </PageLayout.Header>
 
       <PageLayout.Content 
@@ -392,19 +412,25 @@ function App() {
             rawEventsCount,
           }}
         >
-          <SearchForm />
-          {apiMode === 'events' ? (
-            <EventView items={results} rawEvents={indexedDBEvents} />
-          ) : apiMode === 'summary' ? (
-            <SummaryView
-              items={results}
-              rawEvents={indexedDBEvents}
-              indexedDBSearchItems={
-                indexedDBSearchItems as unknown as GitHubItem[]
-              }
-            />
+          {currentPage === 'projects' ? (
+            <Projects />
           ) : (
-            <IssuesAndPRsList results={results} buttonStyles={buttonStyles} />
+            <>
+              <SearchForm />
+              {apiMode === 'events' ? (
+                <EventView items={results} rawEvents={indexedDBEvents} />
+              ) : apiMode === 'summary' ? (
+                <SummaryView
+                  items={results}
+                  rawEvents={indexedDBEvents}
+                  indexedDBSearchItems={
+                    indexedDBSearchItems as unknown as GitHubItem[]
+                  }
+                />
+              ) : (
+                <IssuesAndPRsList results={results} buttonStyles={buttonStyles} />
+              )}
+            </>
           )}
 
           <SettingsDialog
